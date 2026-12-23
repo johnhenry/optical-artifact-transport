@@ -2,6 +2,7 @@ import {
   randomId,
   type CapabilityRequest,
   type SafeHtmlView,
+  type SandboxedHtmlView,
   type SanitizationProfile,
   type TextView,
   type UiProposalEnvelope,
@@ -59,7 +60,10 @@ export function buildUiProposal(options: BuildUiProposalOptions): UiProposalEnve
   const requestedProfile = options.requestedProfile ?? 'safe-html';
   const sanitizationProfile = options.sanitizationProfile ?? 'forms';
 
-  const preferredView: SafeHtmlView = { kind: 'safe-html', title: options.title, html, sanitizationProfile };
+  const preferredView: SafeHtmlView | SandboxedHtmlView =
+    requestedProfile === 'sandboxed-html'
+      ? { kind: 'sandboxed-html', title: options.title, html }
+      : { kind: 'safe-html', title: options.title, html, sanitizationProfile };
   const fallbackView: TextView = fallbackTemplate
     ? { kind: 'text', body: fallbackTemplate.innerHTML.trim() }
     : { kind: 'text', body: options.summary ?? options.title };

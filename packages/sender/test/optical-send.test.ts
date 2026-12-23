@@ -243,3 +243,166 @@ describe('<optical-send> transmit lifecycle', () => {
     el.stop();
   });
 });
+
+/** Resolves on the next `oat-manifest-ready`. */
+function ready(el: OpticalSendElement): Promise<void> {
+  return new Promise((resolve) => el.addEventListener('oat-manifest-ready', () => resolve(), { once: true }));
+}
+
+/** Frames sent during one second of fake time. */
+function framesPerSecond(el: OpticalSendElement): number {
+  const before = el.framesSent;
+  vi.advanceTimersByTime(1000);
+  return el.framesSent - before;
+}
+
+describe('<optical-send> frame timer', () => {
+  afterEach(() => vi.useRealTimers());
+
+  async function transmitting(attributes: Record<string, string> = {}): Promise<OpticalSendElement> {
+    vi.useFakeTimers();
+    const el = mount('');
+    for (const [name, value] of Object.entries({ 'frame-rate': '10', ...attributes })) el.setAttribute(name, value);
+    const prepared = ready(el);
+    el.source = new Uint8Array(300);
+    await prepared;
+    el.start();
+    return el;
+  }
+
+  it('keeps a single frame timer when source changes while transmitting', async () => {
+    const el = await transmitting({ autostart: '' });
+    for (let i = 0; i < 3; i++) {
+      const prepared = ready(el);
+      el.source = new Uint8Array(300 + i);
+      await prepared;
+    }
+    expect(el.state).toBe('transmitting');
+    expect(framesPerSecond(el)).toBe(10);
+    el.pause();
+    expect(framesPerSecond(el)).toBe(0);
+  });
+
+  it('keeps transmitting the new source without autostart if it was already transmitting', async () => {
+    const el = await transmitting();
+    const prepared = ready(el);
+    el.source = new Uint8Array(400);
+    await prepared;
+    expect(el.state).toBe('transmitting');
+    expect(framesPerSecond(el)).toBe(10);
+    el.stop();
+  });
+
+  it('does not add a second timer when start() is called while a new source is preparing', async () => {
+    const el = await transmitting();
+    const prepared = ready(el);
+    el.source = new Uint8Array(400);
+    el.start();
+    await prepared;
+    expect(framesPerSecond(el)).toBe(10);
+    el.stop();
+    expect(framesPerSecond(el)).toBe(0);
+  });
+
+  it('stop() leaves a state that start() can resume from', async () => {
+    const el = await transmitting();
+    el.stop();
+    expect(el.state).toBe('paused');
+    el.start();
+    expect(framesPerSecond(el)).toBe(10);
+    el.stop();
+  });
+
+  it('resumes after being moved in the DOM', async () => {
+    const el = await transmitting();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    container.appendChild(el);
+    expect(el.state).toBe('transmitting');
+    expect(framesPerSecond(el)).toBe(10);
+    el.remove();
+    expect(framesPerSecond(el)).toBe(0);
+  });
+
+  it('labels the toggle button by what a click will do', async () => {
+    vi.useFakeTimers();
+    const el = mount('');
+    el.setAttribute('controls', '');
+    const button = el.shadowRoot!.querySelector('button')!;
+    expect(button.textContent).toBe('Start');
+    const prepared = ready(el);
+    el.source = 'label';
+    await prepared;
+    expect(button.textContent).toBe('Start');
+    el.start();
+    expect(button.textContent).toBe('Pause');
+    el.pause();
+    expect(button.textContent).toBe('Resume');
+    const again = ready(el);
+    el.source = 'another';
+    await again;
+    expect(button.textContent).toBe('Start');
+  });
+});
+
+describe('<optical-send> limits and envelope options', () => {
+  it('errors instead of transmitting a payload no receiver can decode', async () => {
+    const el = mount('');
+    el.setAttribute('block-size', '1');
+    el.setAttribute('autostart', '');
+    const failed = new Promise<CustomEvent>((resolve) =>
+      el.addEventListener('oat-error', (e) => resolve(e as CustomEvent), { once: true })
+    );
+    const outcome = Promise.race([failed.then(() => 'error'), ready(el).then(() => 'ready')]);
+    el.source = new Uint8Array(70_000);
+    expect(await outcome).toBe('error');
+    expect(el.state).toBe('error');
+    expect(((await failed).detail.error as Error).message).toMatch(/too large/);
+    expect(el.artifact).toBeNull();
+    el.stop();
+  });
+
+  it('binds the artifact to the session-id attribute', async () => {
+    const el = mount('');
+    el.setAttribute('session-id', 'room-1');
+    const prepared = ready(el);
+    el.source = 'bound';
+    await prepared;
+    expect(el.artifact?.sessionId).toBe('room-1');
+    expect(verifyArtifact(el.artifact!, { expectedSessionId: 'room-1' }).valid).toBe(true);
+  });
+
+  it('sets the artifact lifetime from the ttl-ms attribute', async () => {
+    const el = mount('');
+    el.setAttribute('ttl-ms', String(24 * 60 * 60 * 1000));
+    const prepared = ready(el);
+    el.source = 'long lived';
+    await prepared;
+    const { createdAt, expiresAt } = el.artifact!;
+    expect(Date.parse(expiresAt!) - Date.parse(createdAt)).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it('keeps the one hour default for a missing or invalid ttl-ms', async () => {
+    const el = mount('');
+    el.setAttribute('ttl-ms', 'soon');
+    const prepared = ready(el);
+    el.source = 'default lifetime';
+    await prepared;
+    const { createdAt, expiresAt } = el.artifact!;
+    expect(Date.parse(expiresAt!) - Date.parse(createdAt)).toBe(60 * 60 * 1000);
+  });
+
+  it('builds a sandboxed-html view when ui-mode="sandboxed-html"', async () => {
+    const el = mount('<template slot="proposal"><p>hi</p></template>');
+    el.setAttribute('ui-mode', 'sandboxed-html');
+    const prepared = ready(el);
+    el.source = 'payload';
+    await prepared;
+    expect(el.artifact?.uiProposal?.requestedProfile).toBe('sandboxed-html');
+    expect(el.artifact?.uiProposal?.preferredView).toEqual({
+      kind: 'sandboxed-html',
+      title: 'Optical transfer',
+      html: '<p>hi</p>'
+    });
+  });
+});

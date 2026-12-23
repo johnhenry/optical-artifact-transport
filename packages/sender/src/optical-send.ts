@@ -7,6 +7,9 @@ import {
 import {
   prepareSource,
   generatePackets,
+  MAX_BLOCK_SIZE,
+  MAX_SOURCE_BLOCK_COUNT,
+  MAX_TOTAL_LENGTH,
   type FountainSource,
   type OatPacket
 } from '@johnhenry/oat-qr-fountain/fountain';
@@ -41,7 +44,7 @@ const TEMPLATE = `
 <div class="shell" part="shell">
   <canvas part="frame qr-canvas"></canvas>
   <div class="controls" part="controls" hidden>
-    <button type="button" data-action="toggle">Pause</button>
+    <button type="button" data-action="toggle">Start</button>
     <div class="progress" part="progress"><div></div></div>
     <slot name="manifest"></slot>
   </div>
@@ -76,6 +79,7 @@ export class OpticalSendElement extends HTMLElement {
   #packetGenerator: Generator<OatPacket, never, void> | null = null;
   #timer: ReturnType<typeof setInterval> | null = null;
   #framesSent = 0;
+  #resumeOnConnect = false;
 
   constructor() {
     super();
@@ -92,10 +96,15 @@ export class OpticalSendElement extends HTMLElement {
     this.#controlsEl.hidden = !this.hasAttribute('controls');
     const src = this.getAttribute('src');
     if (src && !this.#source) this.source = src;
+    if (this.#resumeOnConnect) this.start();
   }
 
   disconnectedCallback(): void {
+    // Moving an element disconnects and reconnects it: remember that it was
+    // transmitting so `connectedCallback` can carry on.
+    const wasTransmitting = this.#timer !== null;
     this.stop();
+    this.#resumeOnConnect = wasTransmitting;
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -181,7 +190,9 @@ export class OpticalSendElement extends HTMLElement {
         compression,
         sign: this.#signingKey ?? undefined,
         uiProposal,
-        metadata: this.#metadata
+        metadata: this.#metadata,
+        sessionId: this.getAttribute('session-id') ?? undefined,
+        ttlMs: this.#ttlMs()
       });
 
       this.#finalizeArtifact(artifact);
@@ -189,6 +200,12 @@ export class OpticalSendElement extends HTMLElement {
       this.#setState('error', { error: (err as Error).message });
       this.dispatchEvent(new CustomEvent('oat-error', { detail: { error: err } }));
     }
+  }
+
+  /** The `ttl-ms` attribute, or `undefined` (the protocol's one hour default) when absent or not a positive number. */
+  #ttlMs(): number | undefined {
+    const attr = Number(this.getAttribute('ttl-ms'));
+    return Number.isFinite(attr) && attr > 0 ? attr : undefined;
   }
 
   /**
@@ -208,13 +225,29 @@ export class OpticalSendElement extends HTMLElement {
   }
 
   #finalizeArtifact(artifact: OatArtifact): void {
-    this.#artifact = artifact;
     const envelopeBytes = encodeCanonical(artifact) as Uint8Array;
+    // Receivers drop every frame whose header exceeds these ceilings, so such a
+    // transfer could never complete.
+    if (
+      this.blockSize > MAX_BLOCK_SIZE ||
+      envelopeBytes.length > MAX_TOTAL_LENGTH ||
+      Math.ceil(envelopeBytes.length / this.blockSize) > MAX_SOURCE_BLOCK_COUNT
+    ) {
+      throw new Error(
+        `optical-send: payload too large to be received (${envelopeBytes.length} bytes in blocks of ${this.blockSize}; ` +
+          `limits are ${MAX_SOURCE_BLOCK_COUNT} blocks, ${MAX_BLOCK_SIZE} bytes per block, ${MAX_TOTAL_LENGTH} bytes total)`
+      );
+    }
+
+    const wasTransmitting = this.#timer !== null;
+    this.#clearTimer();
+    this.#artifact = artifact;
     const artifactId = computeDigest(new TextEncoder().encode(artifact.id)).value.slice(0, 16);
 
     this.#fountainSource = prepareSource(envelopeBytes, this.blockSize, artifactId);
     this.#packetGenerator = generatePackets(this.#fountainSource);
     this.#framesSent = 0;
+    this.#toggleButton.textContent = 'Start';
 
     this.#setState('manifest-ready', {
       artifactId: artifact.id,
@@ -223,7 +256,7 @@ export class OpticalSendElement extends HTMLElement {
     });
     this.dispatchEvent(new CustomEvent('oat-manifest-ready', { detail: { artifact } }));
 
-    if (this.hasAttribute('autostart')) this.start();
+    if (wasTransmitting || this.hasAttribute('autostart')) this.start();
   }
 
   /** Starts (or resumes) rendering animated QR frames to the canvas. */
@@ -231,22 +264,26 @@ export class OpticalSendElement extends HTMLElement {
     if (!this.#packetGenerator || !this.#fountainSource || this.#state === 'transmitting') return;
     this.#setState('transmitting');
     this.#toggleButton.textContent = 'Pause';
-    this.#tick();
+    this.#clearTimer();
     this.#timer = setInterval(() => this.#tick(), 1000 / this.frameRate);
+    this.#tick();
   }
 
   pause(): void {
-    if (this.#timer) {
-      clearInterval(this.#timer);
-      this.#timer = null;
-    }
+    this.#resumeOnConnect = false;
+    this.#clearTimer();
     if (this.#state === 'transmitting') {
       this.#setState('paused');
       this.#toggleButton.textContent = 'Resume';
     }
   }
 
+  /** Stops the frame loop. Like `pause()`, `start()` carries on from here. */
   stop(): void {
+    this.pause();
+  }
+
+  #clearTimer(): void {
     if (this.#timer) {
       clearInterval(this.#timer);
       this.#timer = null;
@@ -276,7 +313,8 @@ export class OpticalSendElement extends HTMLElement {
 
     const loopLimit = Number(this.getAttribute('loop-limit')) || 0;
     if (loopLimit > 0 && this.#framesSent >= loopLimit * framesPerSweep) {
-      this.stop();
+      this.#clearTimer();
+      this.#toggleButton.textContent = 'Start';
       this.#setState('complete');
       this.dispatchEvent(new CustomEvent('oat-complete', { detail: { framesSent: this.#framesSent } }));
     }
