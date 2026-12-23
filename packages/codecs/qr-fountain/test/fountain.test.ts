@@ -213,3 +213,18 @@ describe('packet binary framing', () => {
     expect(decodePacket(bytes)).toBeNull();
   });
 });
+
+describe('FountainDecoder.solvedBlocks', () => {
+  it('reports which source blocks are solved, one flag per block', () => {
+    const source = prepareSource(crypto.getRandomValues(new Uint8Array(1000)), 100, artifactId());
+    const decoder = new FountainDecoder(source.sourceBlockCount, source.blockSize, source.totalLength);
+    expect(decoder.solvedBlocks).toEqual(new Array(10).fill(false));
+
+    for (const packet of generatePackets(source, counterSeeds())) {
+      decoder.addPacket(packet);
+      expect(decoder.solvedBlocks.filter(Boolean).length).toBe(Math.round(decoder.progress * 10));
+      if (decoder.isComplete) break;
+    }
+    expect(decoder.solvedBlocks).toEqual(new Array(10).fill(true));
+  });
+});

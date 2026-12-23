@@ -42,6 +42,11 @@ export class FountainDecoder {
     return this.seenSeeds.size;
   }
 
+  /** One flag per source block, `true` once that block is solved. A new array on every read. */
+  get solvedBlocks(): boolean[] {
+    return this.solved.map((block) => block !== undefined);
+  }
+
   /** Returns `true` if this packet completed the transfer. */
   addPacket(packet: OatPacket): boolean {
     if (this.isComplete) return true;
