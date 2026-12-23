@@ -28,8 +28,13 @@ import {
 const artifact = await buildReleaseManifestArtifact(manifest, { sign: { secretKey } });
 
 // Receiver: verify first, then extract, then fetch the real bytes over HTTPS
-const verification = verifyArtifact(artifact, { requireSignature: true });
-const received = await extractReleaseManifest(artifact, verification); // throws if unsigned/unverified
+// A valid signature only says some key signed it: check it is the publisher's.
+const signerHex = Array.from(artifact.signature?.publicKey ?? [], (b) => b.toString(16).padStart(2, '0')).join('');
+const verification = {
+  ...verifyArtifact(artifact, { requireSignature: true }),
+  senderTrusted: trustedPublisherKeysHex.includes(signerHex)
+};
+const received = await extractReleaseManifest(artifact, verification); // throws if unsigned or untrusted
 const results = await fetchAndVerifyManifest(received); // tries mirrors in order; digest + size checked
 ```
 
@@ -53,8 +58,11 @@ await applyAnswerArtifact(pc, answerArtifact, answerVerification);
   fetch to a sender-chosen URL, applying sender-chosen WebRTC session data.
   So `extractReleaseManifest`, `extractWebrtcBootstrapPayload`,
   `createAnswerArtifact`, and `applyAnswerArtifact` all *throw* unless the
-  verification you pass has `valid: true` **and** `signatureValid: true`.
-  `valid` alone is not enough — an unsigned artifact can still be "valid".
+  verification you pass has `valid: true`, `signatureValid: true` **and**
+  `senderTrusted: true`. `valid` alone is not enough — an unsigned artifact
+  can still be "valid". `verifyArtifact()` does not set `senderTrusted`: use
+  `@johnhenry/oat-receiver`'s `verifyReceivedArtifact()` with
+  `trustedPublicKeysHex`, or your own trust check as above.
 - **URL schemes are allowlisted.** Manifest `urls` travel over a
   sender-controlled channel, so fetches are restricted to `https:` by
   default (`allowedUrlSchemes`) as an SSRF guard — widen deliberately, or
@@ -77,7 +85,7 @@ await applyAnswerArtifact(pc, answerArtifact, answerVerification);
 | --- | --- |
 | Release manifests | `buildReleaseManifestArtifact`, `extractReleaseManifest`, `fetchAndVerifyReleaseArtifact`, `fetchAndVerifyManifest`, `serializeManifest`/`deserializeManifest`, `ReleaseManifest`, `RELEASE_MANIFEST_MEDIA_TYPE` |
 | WebRTC | `createOfferArtifact`, `createAnswerArtifact`, `applyAnswerArtifact`, `extractWebrtcBootstrapPayload`, `gatherIceCandidates`, `WEBRTC_BOOTSTRAP_MEDIA_TYPE` |
-| Gate | `assertVerified`, `BootstrapVerification` — the shared "affirmatively verified signature or refuse" check |
+| Gate | `assertVerified`, `BootstrapVerification` — the shared "verified signature from a trusted sender, or refuse" check |
 
 A fully headless, runnable version of the manifest flow lives in the repo at
 `examples/04-bootstrap-manifest.mjs`.

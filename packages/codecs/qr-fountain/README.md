@@ -57,8 +57,10 @@ until the generator does, because it won't.
   transfers.
 - **Smaller blocks tolerate more loss but need more frames.** `blockSize`
   is the loss-resilience/throughput dial; the reference elements use
-  ~200-byte QR frames and land around 700 KB/min at 12fps after the ~30%
-  redundancy the fountain code adds.
+  200-byte blocks at 12fps, roughly 110–140 KB/min for payloads of 100 KB
+  and up with no frame loss (measured with `@johnhenry/oat-sim`).
+- **Decode progress.** `decoder.progress` is the solved fraction;
+  `decoder.solvedBlocks` is one boolean per source block.
 - **Randomness must agree.** Encoder and decoder derive each packet's
   neighbor set from the packet's `seed` via the same PRNG (`mulberry32`) —
   pass `counterSeeds()` (or any deterministic seed source) to

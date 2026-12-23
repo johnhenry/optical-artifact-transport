@@ -7,6 +7,25 @@ packages are versioned together.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`@johnhenry/oat-sender`:** changing `source` while transmitting no longer
+  stacks another frame timer (which `pause()` could not stop); `stop()` leaves
+  the `paused` state so `start()` works again, and a sender moved in the DOM
+  carries on; payloads no receiver can decode now raise `oat-error` instead of
+  transmitting forever; the controls button reads "Start" before transmission.
+- **`@johnhenry/oat-sender`:** `ui-mode="sandboxed-html"` now builds a
+  `sandboxed-html` preferred view (it built a `safe-html` one).
+- **`@johnhenry/oat-receiver`:** `start()` works again after `stop()`, and
+  calling it from `rejected` no longer adds a second scan loop.
+- READMEs: corrected the throughput figure and the sender and bootstrap quick
+  starts.
+
+### Added
+
+- **`@johnhenry/oat-sender`:** `session-id` and `ttl-ms` attributes.
+- **`@johnhenry/oat-qr-fountain`:** `FountainDecoder.solvedBlocks`.
+
 ### Security
 
 - **Payload replay: all three named controls now exist
