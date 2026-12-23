@@ -20,7 +20,7 @@ defineOpticalSend(); // registers <optical-send>
 ```
 
 ```html
-<optical-send id="sender" controls></optical-send>
+<optical-send id="sender" controls autostart></optical-send>
 ```
 
 ```js
@@ -42,17 +42,25 @@ sender.source = file;
 
 ## The traps
 
-- **Setting `.source` starts immediately.** There is no separate
-  `.start()` call for a new payload — assigning `source` triggers
-  `prepare()`, which encodes and begins transmitting. Set `signingKey` and
-  `metadata` *before* `source`, or you'll transmit an unsigned artifact.
+- **Setting `.source` prepares; it does not start.** Assigning `source`
+  triggers `prepare()`, which builds and encodes the artifact. Frames are
+  shown only with the `autostart` attribute or after `start()` (a sender
+  that is already transmitting carries on with the new payload). Set
+  attributes, `signingKey` and `metadata` *before* `source`, or you'll
+  transmit an unsigned artifact.
 - **Transmission never ends on its own.** Fountain coding is rateless —
   frames cycle until you `pause()`/`stop()`. `framesSent` climbing past
   100% of the theoretical minimum is normal and is what makes lossy capture
   work.
-- **Throughput is slower than you think.** Roughly 700 KB/min at 12fps over
-  200-byte QR frames, after ~30% fountain redundancy. Design the UI around
-  that number; nothing in this package caps payload size for you.
+- **Throughput is slower than you think.** At the defaults (12fps, 200-byte
+  blocks) expect roughly 110–140 KB/min for payloads of 100 KB and up, as
+  measured with `@johnhenry/oat-sim` and no frame loss; dropped camera
+  frames make it slower. Design the UI around that number.
+- **There is a hard size ceiling.** Receivers reject transfers of more than
+  65,536 blocks (about 13 MB at the default `block-size`) or 100 MiB. Above
+  that the sender fires `oat-error` instead of transmitting.
+- **Artifacts expire after one hour** unless you set `ttl-ms`. A sender left
+  on screen longer than that is showing an artifact receivers will reject.
 - **UI proposals are authored in light DOM but don't cross the wire as
   DOM.** `buildUiProposal` reads `<template slot="proposal">` /
   `<template slot="fallback">` children of the element and converts them
@@ -71,8 +79,10 @@ paused → complete | error`.
 | `signingKey` | `{ secretKey, keyId? }` (Ed25519, from `@johnhenry/oat-protocol`'s `generateSigningKey`) |
 | `metadata` | Arbitrary record embedded in the artifact envelope |
 | `frameRate`, `blockSize` | Read from attributes; frame pacing and fountain block size |
+| `session-id` (attribute) | Binds the artifact to a session; required to reach a receiver that has its own `session-id` |
+| `ttl-ms` (attribute) | Artifact lifetime in milliseconds (default: one hour) |
 | `prepare()`, `sendArtifact(artifact)` | Build from `source`, or transmit an already-built artifact (how a `ui.decision` travels back) |
-| `start()` / `pause()` / `stop()` / `toggle()` | Frame loop control |
+| `start()` / `pause()` / `stop()` / `toggle()` | Frame loop control; `start()` resumes after `pause()` or `stop()` |
 | `state`, `artifact`, `framesSent` | Read-only introspection |
 
 **Events**: `oat-state-change`, `oat-manifest-ready` (artifact built),

@@ -120,6 +120,10 @@ no camera), `approveCapabilities()`, `checkCapability()`,
 `rejectUnknownSender()`, `buildDecisionArtifact(sign?)` (the signed
 `ui.decision` acknowledgment to send back).
 
+`stop()` turns the camera off; a session that was still scanning returns to
+`idle`, so `start()` can be called again. After a result, call `reset()`
+before receiving another artifact.
+
 **Also exported**: `PolicyEngine`, `verifyReceivedArtifact`, `scanFrameSize` /
 `DEFAULT_MAX_SCAN_WIDTH`, the camera
 controller / decode worker / packet store / assembler internals, and

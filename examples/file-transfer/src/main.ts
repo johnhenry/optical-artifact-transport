@@ -42,10 +42,10 @@ const proposalTemplate = sender.querySelector('template[slot="proposal"]') as HT
 const payloadTypeSelect = $<HTMLSelectElement>('#payload-type');
 const resultMedia = $<HTMLDivElement>('#result-media');
 
-// The library imposes no size cap (see @johnhenry/oat-qr-fountain) — this demo's own
-// guard exists because the effective throughput over 200-byte QR frames at
-// 12fps, after the fountain code's ~30% redundancy overhead, is only about
-// 700 KB/min: technically "works" well past this, but stops being a demo.
+// The library's own ceiling is far higher (65,536 blocks, see
+// @johnhenry/oat-qr-fountain). This demo's guard exists because throughput over
+// 200-byte QR frames at 12fps is only about 130 KB/min: it "works" well past
+// this, but stops being a demo.
 const MAX_FILE_BYTES = 300_000;
 const WARN_FILE_BYTES = 20_000;
 let lastResultObjectUrl: string | null = null;
@@ -223,7 +223,7 @@ $<HTMLInputElement>('#file-input').addEventListener('change', (e) => {
   }
   const seconds = estimateTransferSeconds(file.size);
   if (file.size > MAX_FILE_BYTES) {
-    fileEstimateEl.textContent = `${file.name} is ${Math.round(file.size / 1000)} KB — too large for this demo (limit 300 KB, ~700 KB/min over this channel). Pick a smaller file.`;
+    fileEstimateEl.textContent = `${file.name} is ${Math.round(file.size / 1000)} KB — too large for this demo (limit 300 KB, ~130 KB/min over this channel). Pick a smaller file.`;
   } else if (file.size > WARN_FILE_BYTES) {
     fileEstimateEl.textContent = `${file.name} — ${Math.round(file.size / 1000)} KB, ~${seconds}s to transfer at the default frame rate.`;
   } else {
