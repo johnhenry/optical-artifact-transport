@@ -413,6 +413,8 @@ export class OpticalReceiveElement extends HTMLElement {
   /** Requests camera access and begins scanning. */
   async start(): Promise<void> {
     if (this.#state !== 'idle' && this.#state !== 'rejected' && this.#state !== 'error') return;
+    // From `rejected`/`error` the previous camera session may still be running.
+    this.#releaseCamera();
     this.#setState('permission-requested');
     try {
       const facingMode = (this.getAttribute('camera') as FacingMode | null) ?? 'environment';
@@ -427,7 +429,13 @@ export class OpticalReceiveElement extends HTMLElement {
     }
   }
 
+  /** Stops the camera. A session that was still scanning returns to `idle`, so `start()` can be called again. */
   stop(): void {
+    this.#releaseCamera();
+    if (this.#state === 'camera-ready' || this.#state === 'receiving') this.#setState('idle');
+  }
+
+  #releaseCamera(): void {
     if (this.#timer) {
       clearInterval(this.#timer);
       this.#timer = null;
