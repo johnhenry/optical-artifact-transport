@@ -24,6 +24,16 @@ export type WellKnownCapability = (typeof WELL_KNOWN_CAPABILITIES)[number];
 
 export type ConsentLevel = 'auto' | 'prompt' | 'administrator-only' | 'denied';
 
+/**
+ * Reserved, not enforced. Nothing in OAT constructs, reads or checks a
+ * `CapabilityGrant`, so setting `lifetime`, `expiresAt`, `audience` or
+ * `consent` has no effect: a `'one-shot'` grant is not consumed and an
+ * expired one is not refused. What is enforced is `intersectCapabilities`,
+ * over capability names only.
+ *
+ * @deprecated Reserved and not enforced; will be removed in the next major
+ * version. Do not rely on it for access control.
+ */
 export interface CapabilityGrant {
   capability: string;
   /** 'session' grants last for the lifetime of the receiver session. */

@@ -70,7 +70,7 @@ machine-readable `reasons` (`'digest-mismatch'`, `'signature-invalid'`,
 | Crypto | `generateSigningKey`, `signPayload`, `verifySignature`, `computeDigest`, `verifyDigest`, `constantTimeEqual` |
 | Ids | `randomId` — a v4 UUID via `crypto.randomUUID()` where it exists, via `crypto.getRandomValues()` where it does not |
 | Compression | `compress`, `decompress` (`'none'` \| `'gzip'`) |
-| Capabilities | `WELL_KNOWN_CAPABILITIES`, `intersectCapabilities`, `createCapabilityPolicy`, `CapabilityPolicy`, `CapabilityGrant` |
+| Capabilities | `WELL_KNOWN_CAPABILITIES`, `intersectCapabilities`, `createCapabilityPolicy`, `CapabilityPolicy`, `CapabilityGrant` (deprecated: reserved, not enforced) |
 | UI proposals | `UiProposalEnvelope`, `UiViewDescriptor` (`text`/`form`/`media`/`safe-html`/`sandboxed-html`), `SanitizationProfile` |
 | Decisions | `buildUiDecisionArtifact`, `extractUiDecision`, `UiDecision`, `UI_DECISION_MEDIA_TYPE` |
 | M6 gate | `checkSandboxEligibility` — requires a verified signature AND an explicitly trusted sender AND a receiver `allowUnsafeHtml` opt-in, or it reports ineligible |
@@ -80,6 +80,12 @@ Capability arithmetic is always the same intersection:
 ```
 effective = sender requested ∩ receiver policy ∩ user-approved grants
 ```
+
+That intersection, over capability names, is all that is enforced. Grants
+have no lifetime, expiry or audience: the `CapabilityGrant` type describes
+those fields, but nothing reads them, and the type will be removed in the
+next major version. `<optical-receive>` keeps approved names in memory until
+`reset()`.
 
 Rendering is never authority — declarative actions carry typed,
 receiver-mediated requests, never remote code or DOM handles.

@@ -356,13 +356,6 @@ local.data.session.read
 artifact.manifest.import
 ```
 
-Every grant has:
-- Scope: action, proposal, session, sender identity, or enterprise policy.
-- Lifetime: one-shot, session-bound, expiry-bound, or persisted policy.
-- Audience: one sender identity or a verified trust group.
-- Audit behavior: none, local event, durable receipt.
-- Consent level: auto, prompt, administrator-only, or denied.
-
 The receiver always computes:
 
 ```text
@@ -371,6 +364,23 @@ effective capabilities =
   intersect receiver policy
   intersect user-approved grants
 ```
+
+This intersection of capability names is all that is enforced today. In
+`<optical-receive>`, approved names are held in memory, are not tied to a
+sender identity, and last until `reset()`, which is also what readies the
+receiver for another artifact. Names listed in `autoApprove` stay approved
+until the host changes that list.
+
+**Design goal, not implemented:** grants that carry the attributes below.
+Nothing records or checks them. The exported `CapabilityGrant` type, which
+sketches some of them, is reserved and deprecated, and will be removed in the
+next major version of `@johnhenry/oat-protocol`.
+
+- Scope: action, proposal, session, sender identity, or enterprise policy.
+- Lifetime: one-shot, session-bound, expiry-bound, or persisted policy.
+- Audience: one sender identity or a verified trust group.
+- Audit behavior: none, local event, durable receipt.
+- Consent level: auto, prompt, administrator-only, or denied.
 
 ## Sanitization profiles
 
@@ -660,7 +670,7 @@ Core controls:
 - Strict safe-mode rendering.
 - Sandbox/CSP/typed bridge in unsafe mode.
 - User-visible sender identity, requested powers, and verification status.
-- Durable audit events for sensitive grants.
+- Durable audit events for sensitive grants (design goal, not implemented).
 
 MCP’s explicit consent and control principles are a strong design reference: users should understand data access and operations, hosts should seek consent before data exposure or tool invocation, and untrusted remote systems should not receive ambient authority.[8][16]
 
