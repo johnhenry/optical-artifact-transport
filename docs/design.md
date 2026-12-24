@@ -366,10 +366,10 @@ effective capabilities =
 ```
 
 This intersection of capability names is all that is enforced today. In
-`<optical-receive>`, approved names are held in memory, apply to every
-artifact that receiver handles whoever sent it, and last until `reset()` (or
-until the element is gone); names listed in `autoApprove` stay approved until
-the host changes that list.
+`<optical-receive>`, approved names are held in memory, are not tied to a
+sender identity, and last until `reset()`, which is also what readies the
+receiver for another artifact. Names listed in `autoApprove` stay approved
+until the host changes that list.
 
 **Design goal, not implemented:** grants that carry the attributes below.
 Nothing records or checks them. The exported `CapabilityGrant` type, which

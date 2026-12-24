@@ -84,8 +84,8 @@ effective = sender requested ∩ receiver policy ∩ user-approved grants
 That intersection, over capability names, is all that is enforced. Grants
 have no lifetime, expiry or audience: the `CapabilityGrant` type describes
 those fields, but nothing reads them, and the type will be removed in the
-next major version. `<optical-receive>` keeps approved names in memory, for
-any sender, until `reset()`.
+next major version. `<optical-receive>` keeps approved names in memory until
+`reset()`.
 
 Rendering is never authority — declarative actions carry typed,
 receiver-mediated requests, never remote code or DOM handles.
