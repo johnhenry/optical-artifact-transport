@@ -26,6 +26,14 @@ packages are versioned together.
 - **`@johnhenry/oat-sender`:** `session-id` and `ttl-ms` attributes.
 - **`@johnhenry/oat-qr-fountain`:** `FountainDecoder.solvedBlocks`.
 
+### Deprecated
+
+- **`@johnhenry/oat-protocol`:** the `CapabilityGrant` type is marked reserved
+  and not enforced, and will be removed in the next major version
+  ([#28](https://github.com/johnhenry/optical-artifact-transport/issues/28)).
+  `docs/design.md` and the protocol README no longer say that grants have an
+  enforced lifetime or audience. No runtime change.
+
 ### Security
 
 - **Payload replay: all three named controls now exist
