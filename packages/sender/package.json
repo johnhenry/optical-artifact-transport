@@ -1,6 +1,6 @@
 {
   "name": "@johnhenry/oat-sender",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "<optical-send> custom element: builds a signed artifact and renders it as an animated fountain-coded QR sequence",
   "repository": {
     "type": "git",

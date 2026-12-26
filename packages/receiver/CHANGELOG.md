@@ -1,5 +1,18 @@
 # @johnhenry/oat-receiver
 
+## 0.2.2
+
+### Patch Changes
+
+- `<optical-receive>`: the camera no longer turns on, and stays on, after `stop()` was called or the element was removed while the permission prompt was open. The same applies while the video is starting.
+- The camera is turned off when the video cannot start (state `error`). It used to stay on.
+- `stop()` during `permission-requested` returns to `idle`, so `start()` can be called again. A second `start()` does not leave the first camera on.
+- A frame that a decode worker finishes after `stop()` is dropped; it could set the state back to `receiving`.
+
+### Upgrading
+
+- Nothing to change. If you use `createCameraController()` directly: its `start()` now rejects with an `AbortError` when `stop()` or another `start()` was called before the camera was ready.
+
 ## 0.2.1
 
 ### Patch Changes

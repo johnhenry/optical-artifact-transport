@@ -406,3 +406,62 @@ describe('<optical-send> limits and envelope options', () => {
     });
   });
 });
+
+describe('<optical-send> source changes while an artifact is being built', () => {
+  /** A Blob whose content arrives (or fails) when the test says so. */
+  function slowBlob() {
+    const blob = new Blob(['slow'], { type: 'text/slow' });
+    let arrive!: () => void;
+    let fail!: () => void;
+    const content = new Promise<ArrayBuffer>((resolve, reject) => {
+      arrive = () => resolve(new TextEncoder().encode('slow').buffer as ArrayBuffer);
+      fail = () => reject(new Error('gone'));
+    });
+    blob.arrayBuffer = () => content;
+    return { blob, arrive, fail };
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+  it.each(['arrive', 'fail'] as const)('sends the last source when the first one is slower (%s)', async (end) => {
+    const el = mount('');
+    const events: string[] = [];
+    for (const type of ['oat-manifest-ready', 'oat-error']) el.addEventListener(type, () => events.push(type));
+    const slow = slowBlob();
+    el.source = slow.blob;
+    el.source = 'second';
+    await settle();
+    expect(el.artifact?.mediaType).toBe('text/plain');
+    const second = el.artifact;
+
+    slow[end]();
+    await settle();
+    expect(el.artifact).toBe(second);
+    expect(el.state).toBe('manifest-ready');
+    expect(events).toEqual(['oat-manifest-ready']);
+  });
+
+  it('sendArtifact() is not replaced by a source that was still loading', async () => {
+    const el = mount('');
+    const slow = slowBlob();
+    el.source = slow.blob;
+    const artifact = await buildArtifact({ mediaType: 'text/own', payload: new Uint8Array([1]) });
+    el.sendArtifact(artifact);
+    slow.arrive();
+    await settle();
+    expect(el.artifact).toBe(artifact);
+  });
+
+  it('prepare() right after setting a stream still sends the stream', async () => {
+    const el = mount('');
+    el.source = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2, 3]));
+        controller.close();
+      }
+    });
+    await el.prepare();
+    await settle();
+    expect(el.artifact).not.toBeNull();
+    expect(el.state).toBe('manifest-ready');
+  });
+});

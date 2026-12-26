@@ -1,5 +1,15 @@
 # @johnhenry/oat-sender
 
+## 0.2.1
+
+### Patch Changes
+
+- `<optical-send>`: when `source` is set again while the first one is still loading, the last one is sent. The slower first one used to replace it, or put the element in the state `error`. The same applies to `sendArtifact()` called while a source is loading.
+
+### Upgrading
+
+- Nothing to change. A source that was replaced before it was ready no longer fires `oat-manifest-ready` or `oat-error`.
+
 ## 0.2.0
 
 ### Minor Changes

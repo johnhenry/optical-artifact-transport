@@ -8,6 +8,16 @@ steps for upgrading.
 
 ## [Unreleased]
 
+## `@johnhenry/oat-receiver` 0.2.2, `@johnhenry/oat-sender` 0.2.1 — 2026-12-26
+
+### Fixed
+
+- **`@johnhenry/oat-receiver`:** the camera stays off when `stop()` is called or
+  the element is removed before the camera has started, and is turned off when
+  the video cannot start.
+- **`@johnhenry/oat-sender`:** when `source` is set twice, the last one is sent,
+  not the slower one.
+
 ## `@johnhenry/oat-qr-fountain` 0.1.2 — 2026-12-26
 
 ### Added

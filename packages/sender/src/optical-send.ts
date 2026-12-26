@@ -80,6 +80,10 @@ export class OpticalSendElement extends HTMLElement {
   #timer: ReturnType<typeof setInterval> | null = null;
   #framesSent = 0;
   #resumeOnConnect = false;
+  /** Changes when something else is to be sent: a build that began before is then out of date. */
+  #sourceVersion = 0;
+  #lastBuild = 0;
+  #lastFinishedBuild = 0;
 
   constructor() {
     super();
@@ -126,6 +130,7 @@ export class OpticalSendElement extends HTMLElement {
 
   /** Payload to transmit: a Blob, Uint8Array, ArrayBuffer, URL/text string, ReadableStream, or async iterable. */
   set source(value: OpticalSource) {
+    if (value !== this.#source) this.#sourceVersion++;
     this.#source = value;
     void this.prepare();
   }
@@ -161,13 +166,23 @@ export class OpticalSendElement extends HTMLElement {
     this.dispatchEvent(new CustomEvent('oat-state-change', { detail: { state, ...detail } }));
   }
 
-  /** Builds the artifact and fountain source. Does not start transmitting — call `start()` for that. */
+  /**
+   * Builds the artifact and fountain source. Does not start transmitting — call `start()` for that.
+   *
+   * Building can take a while (a URL to fetch, a stream to read). If `source` changes or `sendArtifact()` is
+   * called meanwhile, or a later `prepare()` finishes first, the result (or error) of this one is dropped.
+   */
   async prepare(): Promise<void> {
     if (!this.#source) return;
+    const version = this.#sourceVersion;
+    const build = ++this.#lastBuild;
+    const outOfDate = () => version !== this.#sourceVersion || build < this.#lastFinishedBuild;
     this.#setState('preparing');
+    if (outOfDate()) return;
     try {
       const hintMediaType = this.getAttribute('type') ?? undefined;
       const resolved = await resolveSource(this.#source, hintMediaType);
+      if (outOfDate()) return;
 
       const uiProposal = buildUiProposal({
         host: this,
@@ -194,9 +209,12 @@ export class OpticalSendElement extends HTMLElement {
         sessionId: this.getAttribute('session-id') ?? undefined,
         ttlMs: this.#ttlMs()
       });
+      if (outOfDate()) return;
 
+      this.#lastFinishedBuild = build;
       this.#finalizeArtifact(artifact);
     } catch (err) {
+      if (outOfDate()) return;
       this.#setState('error', { error: (err as Error).message });
       this.dispatchEvent(new CustomEvent('oat-error', { detail: { error: err } }));
     }
@@ -215,6 +233,7 @@ export class OpticalSendElement extends HTMLElement {
    * just need it fountain-encoded and rendered as QR frames.
    */
   sendArtifact(artifact: OatArtifact): void {
+    this.#sourceVersion++;
     this.#setState('preparing');
     try {
       this.#finalizeArtifact(artifact);

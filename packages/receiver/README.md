@@ -120,8 +120,10 @@ no camera), `approveCapabilities()`, `checkCapability()`,
 `rejectUnknownSender()`, `buildDecisionArtifact(sign?)` (the signed
 `ui.decision` acknowledgment to send back).
 
-`stop()` turns the camera off; a session that was still scanning returns to
-`idle`, so `start()` can be called again. After a result, call `reset()`
+`stop()` turns the camera off; a session that was still starting or scanning
+returns to `idle`, so `start()` can be called again. Calling `stop()` or
+removing the element while the permission prompt is open cancels the start:
+the camera does not stay on if the user then allows it. After a result, call `reset()`
 before receiving another artifact.
 
 **Also exported**: `PolicyEngine`, `verifyReceivedArtifact`, `scanFrameSize` /
