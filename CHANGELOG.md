@@ -8,11 +8,15 @@ steps for upgrading.
 
 ## [Unreleased]
 
+### Added
+
+- **`@johnhenry/oat-qr-fountain`:** `FountainDecoder.solvedBlocks`.
+
 ## 2026-12-26
 
 `@johnhenry/oat-sender` 0.2.0, `@johnhenry/oat-receiver` 0.2.1,
-`@johnhenry/oat-protocol` 0.2.1, `@johnhenry/oat-bootstrap` 0.1.3,
-`@johnhenry/oat-qr-fountain` 0.1.2. `@johnhenry/oat-sim` and
+`@johnhenry/oat-protocol` 0.2.1, `@johnhenry/oat-bootstrap` 0.1.3.
+`@johnhenry/oat-sim` and
 `@johnhenry/oat-ui` have no changes and stay at 0.1.2 and 0.2.0.
 
 ### Fixed
@@ -32,7 +36,6 @@ steps for upgrading.
 ### Added
 
 - **`@johnhenry/oat-sender`:** `session-id` and `ttl-ms` attributes.
-- **`@johnhenry/oat-qr-fountain`:** `FountainDecoder.solvedBlocks`.
 
 ### Deprecated
 
