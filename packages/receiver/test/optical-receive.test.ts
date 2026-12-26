@@ -60,7 +60,8 @@ describe('<optical-receive> end-to-end (synthetic QR frames)', () => {
     const payload = crypto.getRandomValues(new Uint8Array(1500));
     const artifact = await buildArtifact({ mediaType: 'application/octet-stream', payload });
     const envelopeBytes = encodeCanonical(artifact) as Uint8Array;
-    const frames = await renderFrames(envelopeBytes, 120, 40);
+    // Which blocks a frame carries is random: 40 frames were not enough about one time in ten.
+    const frames = await renderFrames(envelopeBytes, 120, 120);
 
     const el = mount();
     const artifactEvent = new Promise<CustomEvent>((resolve) =>
