@@ -1,5 +1,17 @@
 # @johnhenry/oat-receiver
 
+## 0.2.1
+
+### Patch Changes
+
+- 8db0929: `start()` works again after `stop()` (a scanning session returns to `idle`), and calling it from `rejected` no longer adds a second scan loop.
+- Updated dependencies [095cf33]
+  - @johnhenry/oat-protocol@0.2.1
+
+### Upgrading
+
+- After `stop()`, a session that was scanning reports the state `idle`; it used to stay `camera-ready` or `receiving`. Check code that listens to `oat-state-change` or reads `state` after `stop()`. A finished session still needs `reset()`.
+
 ## 0.2.0
 
 ### Minor Changes

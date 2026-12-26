@@ -1,5 +1,15 @@
 # @johnhenry/oat-protocol
 
+## 0.2.1
+
+### Patch Changes
+
+- 095cf33: Deprecate the `CapabilityGrant` type: it is reserved and not enforced, and will be removed in the next major version. The README now says what is enforced (requested, policy and approved capability names, intersected). No runtime change.
+
+### Upgrading
+
+- No runtime change. If your code sets `lifetime`, `expiresAt` or `audience` on a `CapabilityGrant`, nothing reads them, now or before: enforce them yourself.
+
 ## 0.2.0
 
 ### Minor Changes
