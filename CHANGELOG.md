@@ -3,9 +3,21 @@
 All notable changes to the OAT monorepo (all seven `@johnhenry/oat-*`
 packages plus the unpublished `examples/file-transfer` demo) are documented
 here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
-packages are versioned together.
+packages are versioned separately. Each `packages/*/CHANGELOG.md` has the
+steps for upgrading.
 
 ## [Unreleased]
+
+### Added
+
+- **`@johnhenry/oat-qr-fountain`:** `FountainDecoder.solvedBlocks`.
+
+## 2026-12-26
+
+`@johnhenry/oat-sender` 0.2.0, `@johnhenry/oat-receiver` 0.2.1,
+`@johnhenry/oat-protocol` 0.2.1, `@johnhenry/oat-bootstrap` 0.1.3.
+`@johnhenry/oat-sim` and
+`@johnhenry/oat-ui` have no changes and stay at 0.1.2 and 0.2.0.
 
 ### Fixed
 
@@ -24,7 +36,6 @@ packages are versioned together.
 ### Added
 
 - **`@johnhenry/oat-sender`:** `session-id` and `ttl-ms` attributes.
-- **`@johnhenry/oat-qr-fountain`:** `FountainDecoder.solvedBlocks`.
 
 ### Deprecated
 
@@ -33,6 +44,22 @@ packages are versioned together.
   ([#28](https://github.com/johnhenry/optical-artifact-transport/issues/28)).
   `docs/design.md` and the protocol README no longer say that grants have an
   enforced lifetime or audience. No runtime change.
+
+### Upgrading
+
+- **`@johnhenry/oat-sender`:** handle `oat-error` for payloads that are too
+  large; expect the state `paused` after `stop()`; and use the default
+  `safe-html` mode if you relied on `ui-mode="sandboxed-html"` sending a
+  `safe-html` view. Receivers show a sandboxed view only from a trusted,
+  signed sender and with their own opt-in.
+- **`@johnhenry/oat-receiver`:** a scanning session reports `idle` after
+  `stop()`.
+
+## 2026-10-08
+
+`@johnhenry/oat-protocol`, `@johnhenry/oat-receiver` and
+`@johnhenry/oat-ui` 0.2.0; `@johnhenry/oat-bootstrap`,
+`@johnhenry/oat-sender` and `@johnhenry/oat-sim` 0.1.2.
 
 ### Security
 
