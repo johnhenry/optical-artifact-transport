@@ -8,6 +8,8 @@ steps for upgrading.
 
 ## [Unreleased]
 
+## `@johnhenry/oat-qr-fountain` 0.1.2 — 2026-12-26
+
 ### Added
 
 - **`@johnhenry/oat-qr-fountain`:** `FountainDecoder.solvedBlocks`.
