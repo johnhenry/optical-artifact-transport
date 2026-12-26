@@ -1,6 +1,6 @@
 {
   "name": "@johnhenry/oat-receiver",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "<optical-receive> custom element: camera capture, fountain decode, artifact verification, and UI-proposal policy decisions",
   "repository": {
     "type": "git",

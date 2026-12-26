@@ -75,7 +75,7 @@ paused → complete | error`.
 
 | Member | Notes |
 | --- | --- |
-| `source` (set/get) | `Blob`, `File`, `Uint8Array`, `ArrayBuffer`, string, `ReadableStream`, or async iterable — setting it starts preparation |
+| `source` (set/get) | `Blob`, `File`, `Uint8Array`, `ArrayBuffer`, string, `ReadableStream`, or async iterable — setting it starts preparation; if it is set again before that is done, only the last one is sent |
 | `signingKey` | `{ secretKey, keyId? }` (Ed25519, from `@johnhenry/oat-protocol`'s `generateSigningKey`) |
 | `metadata` | Arbitrary record embedded in the artifact envelope |
 | `frameRate`, `blockSize` | Read from attributes; frame pacing and fountain block size |

@@ -119,6 +119,8 @@ export class OpticalReceiveElement extends HTMLElement {
 
   #state: ReceiverState = 'idle';
   #timer: ReturnType<typeof setInterval> | null = null;
+  /** Counts camera sessions: changes with every `start()` and `stop()`, so an older one can tell that it is over. */
+  #session = 0;
   #artifact: OatArtifact | null = null;
   #verification: ReceiverVerificationResult | null = null;
   #uiDecision: PolicyDecision | null = null;
@@ -415,27 +417,43 @@ export class OpticalReceiveElement extends HTMLElement {
     if (this.#state !== 'idle' && this.#state !== 'rejected' && this.#state !== 'error') return;
     // From `rejected`/`error` the previous camera session may still be running.
     this.#releaseCamera();
+    const session = this.#session;
     this.#setState('permission-requested');
+    // Every step below can take a while or run page code (event listeners).
+    // If stop() was called or the element was removed meanwhile, go no further.
+    if (session !== this.#session) return;
     try {
       const facingMode = (this.getAttribute('camera') as FacingMode | null) ?? 'environment';
       const stream = await this.#camera.start(facingMode);
+      if (session !== this.#session) return;
       this.#video.srcObject = stream;
       await this.#video.play();
+      if (session !== this.#session) return;
       this.#setState('camera-ready');
+      if (session !== this.#session) return;
       this.#startFrameLoop();
     } catch (err) {
+      if (session !== this.#session) return;
+      this.#releaseCamera();
       this.#setState('error', { error: (err as Error).message });
       this.dispatchEvent(new CustomEvent('oat-error', { detail: { error: err } }));
     }
   }
 
-  /** Stops the camera. A session that was still scanning returns to `idle`, so `start()` can be called again. */
+  /**
+   * Stops the camera, or cancels a `start()` that is still waiting for it. A
+   * session that was starting or scanning returns to `idle`, so `start()` can
+   * be called again.
+   */
   stop(): void {
     this.#releaseCamera();
-    if (this.#state === 'camera-ready' || this.#state === 'receiving') this.#setState('idle');
+    if (this.#state === 'permission-requested' || this.#state === 'camera-ready' || this.#state === 'receiving') {
+      this.#setState('idle');
+    }
   }
 
   #releaseCamera(): void {
+    this.#session++;
     if (this.#timer) {
       clearInterval(this.#timer);
       this.#timer = null;
@@ -452,6 +470,7 @@ export class OpticalReceiveElement extends HTMLElement {
     this.#uiDecision = null;
     this.#userApprovedCapabilities = [];
     this.#progressFill.style.width = '0%';
+    if (this.#state === 'permission-requested') return; // start() is still waiting for the camera
     this.#setState(this.#camera.stream ? 'camera-ready' : 'idle');
   }
 
@@ -524,8 +543,10 @@ export class OpticalReceiveElement extends HTMLElement {
       return;
     }
     if (this.#packetStore.isComplete || decoder.busy) return;
+    const session = this.#session;
     try {
       const packet = await decoder.decodeFrame(image);
+      if (session !== this.#session) return; // stopped or restarted meanwhile
       this.#ingestPacket(packet);
     } catch {
       if (this.#asyncDecoder === decoder) {
