@@ -1,5 +1,11 @@
 # @johnhenry/oat-protocol
 
+## 0.3.0
+
+### Minor Changes
+
+- 4536ede: Needs Node 26 or newer. In browsers nothing changes.
+
 ## 0.2.1
 
 ### Patch Changes
