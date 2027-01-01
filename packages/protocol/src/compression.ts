@@ -45,7 +45,7 @@ async function pipeThrough(bytes: Uint8Array, stream: CompressionStream | Decomp
 
 /**
  * `gzip` is implemented via the standard `CompressionStream`/`DecompressionStream`
- * APIs, available in modern browsers and Node >= 18. `brotli`/`zstd` are part
+ * APIs, available in modern browsers and Node. `brotli`/`zstd` are part
  * of the protocol enum for forward compatibility but are not implemented yet.
  */
 export async function compress(bytes: Uint8Array, scheme: CompressionScheme): Promise<Uint8Array> {

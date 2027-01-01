@@ -12,6 +12,9 @@
     "url": "https://github.com/johnhenry/optical-artifact-transport/issues"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",

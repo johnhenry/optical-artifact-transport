@@ -8,6 +8,11 @@ steps for upgrading.
 
 ## [Unreleased]
 
+### Changed
+
+- **All `@johnhenry/oat-*` packages:** need Node 26 or newer. In browsers
+  nothing changes.
+
 ## `@johnhenry/oat-receiver` 0.2.2, `@johnhenry/oat-sender` 0.2.1 — 2026-12-26
 
 ### Fixed
