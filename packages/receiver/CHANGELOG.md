@@ -1,5 +1,17 @@
 # @johnhenry/oat-receiver
 
+## 0.3.0
+
+### Minor Changes
+
+- 4536ede: Needs Node 26 or newer. In browsers nothing changes.
+
+### Patch Changes
+
+- Updated dependencies [4536ede]
+  - @johnhenry/oat-protocol@0.3.0
+  - @johnhenry/oat-qr-fountain@0.2.0
+
 ## 0.2.2
 
 ### Patch Changes

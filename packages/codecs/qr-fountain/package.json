@@ -1,6 +1,6 @@
 {
   "name": "@johnhenry/oat-qr-fountain",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "LT fountain coding + QR frame render/decode for optical artifact transport",
   "repository": {
     "type": "git",
